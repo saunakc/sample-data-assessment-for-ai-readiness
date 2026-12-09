@@ -19,18 +19,17 @@ EXPECTED_REGISTRY_SIZE = 148  # 142 original + 5 promoted launches + P2.19 (AWS 
 PROMOTED_IDS = {"U1", "U2", "U4", "U5", "U6", "U8", "U9", "U10", "U11", "U12", "U13"}
 
 
-def test_probes_load():
-    assert set(load_upcoming_probes()) == {"U3", "U7", "U14", "U15"}
+def test_no_preview_or_unreleased_entries_ship_with_dafm():
+    """Preview and unreleased launches are tracked outside DAFM until they are generally available."""
+    assert load_upcoming_probes() == {}
+
+
+def test_moved_ids_are_gone():
+    assert {"U3", "U7", "U14", "U15"}.isdisjoint(load_upcoming_probes())
 
 
 def test_promoted_ids_are_gone():
     assert PROMOTED_IDS.isdisjoint(load_upcoming_probes())
-
-
-def test_remaining_probes_stay_advisory():
-    probes = load_upcoming_probes()
-    assert probes["U3"]["launch_status"] == "preview"
-    assert probes["U7"]["launch_status"] == "unreleased"
 
 
 def test_every_entry_has_all_fields():
@@ -82,15 +81,3 @@ def test_u6_was_promoted_to_p2_19():
     """AWS Context read permission is published, so the entry became a scored criterion."""
     assert "U6" not in load_upcoming_probes()
     assert any(c.pillar == "P2" and c.index == 19 for c in CRITERIA_REGISTRY)
-
-
-def test_u14_greenlight_is_preview_with_nothing_to_call():
-    u = load_upcoming_probes()["U14"]
-    assert u["launch_status"] == "preview" and u["pillar"] == "P8"
-    assert "no client" in u["note"]
-
-
-def test_u15_bedrock_gateway_waits_for_the_sdk():
-    u = load_upcoming_probes()["U15"]
-    assert u["launch_status"] == "preview" and u["pillar"] == "P6"
-    assert "ListSmartRouters" in u["note"] and "botocore" in u["note"]

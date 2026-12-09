@@ -1,62 +1,8 @@
-# Advisory probes for capabilities that are not yet generally available. Not scored. Promote an entry into dafm/criteria_registry.py and dafm_config/criteria_tags.yaml once its launch is GA and detection logic exists.
-# launch_status values: unreleased, beta, preview, ga_pending_detection. A plain ga entry must be promoted into the registry instead.
-U3:
-  pillar: P1
-  name: DuckDB path on governed data
-  question: Does any DuckDB query path (an Athena engine, a Redshift extension, or EMR) read catalog-governed data under the same per-user permissions, rather than exported copies?
-  services: [athena, redshift]
-  vectors: [open_framework, interoperable, fine_grained_access_control]
-  tension: portable_vs_maturity
-  cost: medium
-  operational_overhead: low
-  severity: medium
-  compliance: [SOC2]
-  launch_status: preview
-  launch_date: '2026-12-01'
-  source_launch: Athena DuckDB engine; Redshift extension for DuckDB; DuckDB on EMR pre-announcement (2026-12-02)
-  note: Athena engine in preview; Redshift and EMR announced as coming
-U7:
-  pillar: P2
-  name: Vector search shares catalog context
-  question: Does vector retrieval use the same business context and metadata as the catalog?
-  services: [opensearch, glue]
-  vectors: [relevance, ai_only]
-  tension: coverage_vs_precision
-  cost: medium
-  operational_overhead: medium
-  severity: medium
-  compliance: []
-  launch_status: unreleased
-  launch_date: '2026-11-29'
-  source_launch: OpenSearch Service integration with Glue Data Catalog and AWS Context
-  note: catalog ingests vector index metadata; no integration between the search service and the managed context service announced
-U14:
-  pillar: P8
-  name: Agent actions checked against approved rules
-  question: Are agent actions checked against approved, deterministic rules outside the agent, with gaps and conflicts in the rules analyzed?
-  services: []
-  vectors: [governance, fine_grained_access_control]
-  tension: centralization_vs_federation
-  cost: medium
-  operational_overhead: medium
-  severity: high
-  compliance: []
-  launch_status: preview
-  launch_date: '2026-12-01'
-  source_launch: AWS Greenlight, preview
-  note: 'Preview. The IAM reference lists three actions for the service, none of them a list or get call, and the SDK has no client for it, so there is nothing a read-only assessment can call yet.'
-U15:
-  pillar: P6
-  name: Model spend and routing governed per identity
-  question: Are model budgets, per-identity cost reports, and request routing managed in one place?
-  services: [bedrock]
-  vectors: [governance]
-  tension: centralization_vs_federation
-  cost: medium
-  operational_overhead: medium
-  severity: medium
-  compliance: []
-  launch_status: preview
-  launch_date: '2026-12-01'
-  source_launch: Amazon Bedrock Gateway and smart routing, gated preview
-  note: 'Gated preview. The IAM reference lists bedrock ListSmartRouters and GetSmartRouter, but botocore 1.44.17 has no operation for them, and no Gateway actions are published. Promote once the SDK adds the operations.'
+# Advisory probes for capabilities that are not yet generally available. Not scored.
+# Preview and unreleased launches are tracked outside DAFM, by a weekly watch that reports when a launch is
+# generally available, its read operation is in botocore, and its IAM read action is published. Only then is it
+# added here (status ga_pending_detection) or promoted straight into dafm/criteria_registry.py and
+# dafm_config/criteria_tags.yaml.
+# launch_status values: unreleased, beta, preview, ga_pending_detection. A plain ga entry must be promoted into the
+# registry instead.
+{}
