@@ -1188,3 +1188,11 @@ P9.12:
   operational_overhead: high
   severity: high
   compliance: [EU_AI_ACT, FINRA, DORA, SOC2]
+P2.19:
+  name: "Managed context graph for agents"
+  vectors: [relevance, ai_only]
+  tension: coverage_vs_precision
+  cost: medium
+  operational_overhead: medium
+  severity: high
+  compliance: []

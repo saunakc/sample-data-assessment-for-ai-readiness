@@ -78,11 +78,11 @@ class TestNewCriteriaExist:
         assert get_criterion("P5", 18).services == ["lakeformation", "iam", "glue", "redshift"]
         assert get_criterion("P7", 16).services == ["rds"]
 
-    def test_total_is_original_plus_five(self):
-        assert len(CRITERIA_REGISTRY) == 142 + 5
+    def test_total_is_original_plus_six(self):
+        assert len(CRITERIA_REGISTRY) == 142 + 5 + 1
 
-    def test_p2_19_is_not_a_scored_criterion(self):
-        assert get_criterion("P2", 19) is None
+    def test_p2_19_is_scored(self):
+        assert get_criterion("P2", 19).name == "Managed context graph for agents"
 
     def test_tag_file_entries_exist_for_new_keys(self):
         tags = yaml.safe_load((ROOT / "dafm_config" / "criteria_tags.yaml").read_text())
@@ -255,8 +255,8 @@ class TestRegionalRule:
         finally:
             regional.load_regional_availability.cache_clear()
 
-    def test_shipped_file_is_a_valid_empty_mapping(self):
+    def test_shipped_file_maps_only_aws_context(self):
         data = yaml.safe_load((ROOT / "dafm_config" / "regional_availability.yaml").read_text())
-        assert data == {}
+        assert data == {"P2.19": ["us-east-1", "us-west-2", "eu-west-1"]}
         regional.load_regional_availability.cache_clear()
-        assert regional.load_regional_availability() == {}
+        assert regional.load_regional_availability() == data

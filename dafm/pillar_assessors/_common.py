@@ -76,9 +76,14 @@ def get_catalog_discovery(region, glue):
     return _CATALOG_DISCOVERY_CACHE[region]
 
 
+# Results of the list calls in launch_signals, keyed (service, operation, region, limit).
+RUN_CACHE = {}
+
+
 def reset_run_cache():
     """Forget per-run results. Called at the start of every assessment run."""
     _CATALOG_DISCOVERY_CACHE.clear()
+    RUN_CACHE.clear()
 
 
 def call_failed(result):

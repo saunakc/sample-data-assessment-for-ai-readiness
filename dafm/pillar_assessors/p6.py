@@ -2,6 +2,7 @@
 DAFM — Pillar 6: Observability & Audit (12 criteria)
 """
 from dafm.pillar_assessors._common import call_failed, get_client, make_criterion, safe_call
+from dafm.pillar_assessors import launch_signals as ls
 
 _MAX_PAGES = 10
 
@@ -157,12 +158,15 @@ def assess_p6(region):
     config = get_client("config", region)
     config_rules = safe_call(lambda: config.describe_config_rules())
     has_config = config_rules and "_error" not in config_rules and len(config_rules.get("ConfigRules",[])) > 0
+    # AWS Assurance collects audit evidence continuously; an environment is the signal.
+    assurance = ls.assurance_environments(get_client, region)
+    has_evidence_service = bool(has_config) or assurance.present
     criteria.append(make_criterion(11, "AWS Config / Audit Manager active",
-        has_config, f"Config rules: {has_config}", 80))
+        has_evidence_service, f"Config rules: {has_config}; {assurance.detail}", 80))
 
     # P6.12 - Regulatory evidence packs producible
     criteria.append(make_criterion(12, "Regulatory evidence packs producible",
-        has_config and has_trail,
-        f"Config + CloudTrail for evidence: {has_config and has_trail}", 60))
+        has_evidence_service and has_trail,
+        f"Config or Assurance + CloudTrail for evidence: {has_evidence_service and has_trail}", 60))
 
     return {"code": "P6", "name": "Observability & Audit", "total": 12, "criteria": criteria}

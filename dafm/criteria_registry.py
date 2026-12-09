@@ -173,7 +173,7 @@ _P1_CRITERIA = [
 
 
 # ---------------------------------------------------------------------------
-# P2: Semantic Context & Retrieval (18 criteria)
+# P2: Semantic Context & Retrieval (19 criteria)
 # ---------------------------------------------------------------------------
 _P2_CRITERIA = [
     CriterionDefinition(
@@ -287,6 +287,18 @@ _P2_CRITERIA = [
             "Catalog assets carry business context (glossaries, custom metadata) "
             "and are searchable by meaning. Source: Glue Data Catalog semantic "
             "search, GA 2026-11-29."
+        ),
+    ),
+    CriterionDefinition(
+        pillar="P2", index=19,
+        name="Managed context graph for agents",
+        criterion_type=CriterionType.BINARY,
+        services=["context"],
+        description=(
+            "Agents get business definitions, calculations, and rules from a managed "
+            "context graph rather than prompt text. Detected as at least one AWS "
+            "Context agent context; the definitions it holds are not read. Source: "
+            "AWS Context, generally available 2026-12-01."
         ),
     ),
 ]

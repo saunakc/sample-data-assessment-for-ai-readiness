@@ -5,6 +5,7 @@ from dafm.pillar_assessors._common import (
     call_failed, get_catalog_discovery, get_client, make_criterion, safe_call,
     sdk_lacks,
 )
+from dafm.pillar_assessors import launch_signals as ls
 
 
 def assess_p1(region):
@@ -58,8 +59,11 @@ def assess_p1(region):
                        "agentcore" in f.get("FunctionName","").lower() or
                        "tool-server" in f.get("FunctionName","").lower()
                        for f in lambdas.get("Functions", []))
-    criteria.append(make_criterion(4, "MCP server or tool interface exists", mcp_found,
-        f"MCP/AgentCore Lambda functions found: {mcp_found}", 70))
+    # An AgentCore gateway is the managed tool interface, so it is another way to pass.
+    gateways = ls.agentcore_gateways(get_client, region)
+    criteria.append(make_criterion(4, "MCP server or tool interface exists",
+        mcp_found or gateways.present,
+        f"MCP/AgentCore Lambda functions found: {mcp_found}; {gateways.detail}", 70))
 
     # P1.5 - Auth supports machine identity (IAM roles)
     roles = safe_call(lambda: iam.list_roles(MaxItems=100))

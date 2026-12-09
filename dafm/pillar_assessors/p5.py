@@ -5,6 +5,7 @@ from dafm.pillar_assessors._common import (
     call_denied, call_failed, call_not_configured, get_client, make_criterion,
     safe_call,
 )
+from dafm.pillar_assessors import launch_signals as ls
 
 
 def assess_p5(region):
@@ -53,9 +54,13 @@ def assess_p5(region):
         agent_roles = [r for r in roles.get("Roles",[])
                       if any(kw in r["RoleName"].lower()
                             for kw in ["agent","bedrock","sagemaker-exec","lambda"])]
+    # AgentCore workload identities are the agent-native identity. The role-name match below is a
+    # legacy heuristic; it stays as a second way to pass for estates that do not use AgentCore.
+    identities = ls.agentcore_workload_identities(get_client, region)
+    distinct_identities = identities.count >= 2
     criteria.append(make_criterion(5, "Agents have distinct IAM identities",
-        len(agent_roles) >= 2,
-        f"Agent-specific roles: {len(agent_roles)}", 80))
+        len(agent_roles) >= 2 or distinct_identities,
+        f"{identities.detail}; agent-named IAM roles (name heuristic): {len(agent_roles)}", 80))
 
     # P5.6 - Agent permissions follow least-privilege
     analyzer = get_client("accessanalyzer", region)
@@ -73,8 +78,8 @@ def assess_p5(region):
 
     # P5.8 - Agent access revocable independently
     criteria.append(make_criterion(8, "Agent access revocable independently",
-        len(agent_roles) >= 2,
-        "Separate agent roles enable independent revocation", 70))
+        len(agent_roles) >= 2 or distinct_identities,
+        "Separate agent roles or AgentCore workload identities enable independent revocation", 70))
 
     # P5.9 - Policies defined as code (CloudFormation/CDK)
     cfn = get_client("cloudformation", region)
@@ -96,8 +101,11 @@ def assess_p5(region):
         has_trail, "CloudTrail logs cross-account access", 60))
 
     # P5.13 - Policy-based access via Cedar or OPA
+    engines = ls.agentcore_policy_engines(get_client, region)
     criteria.append(make_criterion(13, "Policy-based access via Cedar/OPA",
-        False, "Cedar/OPA policy engine not auto-detected", 50))
+        engines.present,
+        engines.detail if engines.state != ls.UNKNOWN else
+        f"Cedar/OPA policy engine not auto-detected; {engines.detail}", 50))
 
     # P5.14 - Policies evaluate at request time per-invocation
     criteria.append(make_criterion(14, "Policies evaluate at request time",

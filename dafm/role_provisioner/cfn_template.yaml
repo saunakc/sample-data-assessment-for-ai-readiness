@@ -62,6 +62,24 @@ Resources:
                   - "s3:ListAllMyBuckets"
                 Resource: "*"
 
+              # AgentCore resource lists (P1.4, P2.17, P5.5, P5.13, P8.5, P8.8, P8.14). Names only.
+              - Sid: AgentCoreRead
+                Effect: Allow
+                Action:
+                  - "bedrock-agentcore:ListGateways"
+                  - "bedrock-agentcore:ListPolicyEngines"
+                  - "bedrock-agentcore:ListWorkloadIdentities"
+                  - "bedrock-agentcore:ListOnlineEvaluationConfigs"
+                Resource: "*"
+
+              # AWS Context agent contexts (P2.19) and CloudWatch agent experiments (P2.17).
+              - Sid: P2AgentContextRead
+                Effect: Allow
+                Action:
+                  - "context:ListAgentContexts"
+                  - "cloudwatch:ListExperiments"
+                Resource: "*"
+
               - Sid: P2BedrockRead
                 Effect: Allow
                 Action:
@@ -86,6 +104,7 @@ Resources:
                 Effect: Allow
                 Action:
                   - "glue:ListJobs"
+                  - "glue:GetJobs"
                 Resource: "*"
 
               - Sid: P3SageMakerLineageRead
@@ -199,6 +218,13 @@ Resources:
                 Effect: Allow
                 Action:
                   - "config:DescribeConfigRules"
+                Resource: "*"
+
+              # AWS Assurance environments (P6.11, P6.12).
+              - Sid: P6AssuranceRead
+                Effect: Allow
+                Action:
+                  - "assurance:ListEnvironments"
                 Resource: "*"
 
               - Sid: P6CloudWatchRead

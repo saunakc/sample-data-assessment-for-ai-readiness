@@ -2,6 +2,7 @@
 DAFM — Pillar 3: Data Lineage & Provenance (14 criteria)
 """
 from dafm.pillar_assessors._common import get_client, make_criterion, safe_call, sdk_lacks
+from dafm.pillar_assessors import launch_signals as ls
 
 
 def assess_p3(region):
@@ -33,11 +34,18 @@ def assess_p3(region):
     # SDK cannot detect it, so a criterion that fails the existing checks is
     # UNDETERMINED rather than failed.
     glue_lineage_gap = sdk_lacks("Glue Data Catalog built-in lineage")
+    # Glue 6.1 jobs send OpenLineage events to the Data Catalog on every table write, with
+    # column-level tracing. The SDK cannot report the setting, so a job on Glue 6.1 or later
+    # is the proxy for all three criteria and the evidence says so.
+    g61 = ls.glue_built_in_lineage(get_client, region)
+    g61_note = (f"Glue 6.1 built-in lineage (proxy, the setting itself is not readable): {g61.detail}")
 
     # P3.3 - Auto-updated lineage (not manual documentation)
     if has_lineage:
         criteria.append(make_criterion(3, "Auto-updated lineage",
             True, f"SageMaker auto-lineage: {has_lineage}", 70))
+    elif g61.present:
+        criteria.append(make_criterion(3, "Auto-updated lineage", True, g61_note, 55))
     else:
         criteria.append(make_criterion(3, "Auto-updated lineage",
             False, f"SageMaker auto-lineage: False; {glue_lineage_gap}", 40,
@@ -55,14 +63,19 @@ def assess_p3(region):
     # P3.6 - Follows open standard (OpenLineage JSON schema). The existing
     # checks cannot pass this criterion; built-in catalog lineage emits
     # OpenLineage events but is not detectable with the installed SDK.
-    criteria.append(make_criterion(6, "Follows OpenLineage standard",
-        False, f"OpenLineage conformance not auto-detectable; {glue_lineage_gap}", 40,
-        undetermined=True))
+    if g61.present:
+        criteria.append(make_criterion(6, "Follows OpenLineage standard", True, g61_note, 55))
+    else:
+        criteria.append(make_criterion(6, "Follows OpenLineage standard",
+            False, f"OpenLineage conformance not auto-detectable; {glue_lineage_gap}", 40,
+            undetermined=True))
 
     # P3.7 - Column-level lineage exists
     if has_lineage:
         criteria.append(make_criterion(7, "Column-level lineage exists",
             True, "Column lineage requires SageMaker lineage groups", 55))
+    elif g61.present:
+        criteria.append(make_criterion(7, "Column-level lineage exists", True, g61_note, 50))
     else:
         criteria.append(make_criterion(7, "Column-level lineage exists",
             False, f"No SageMaker lineage groups; {glue_lineage_gap}", 40,

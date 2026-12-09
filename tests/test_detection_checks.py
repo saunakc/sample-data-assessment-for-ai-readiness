@@ -242,5 +242,6 @@ class TestIamTemplate:
     def test_verified_actions_present(self, action):
         assert f'"{action}"' in self._template()
 
-    def test_unverified_context_action_not_granted(self):
-        assert '"context:' not in self._template()
+    def test_context_action_is_published_and_granted(self):
+        """context:ListAgentContexts is in the Service Authorization Reference (checked 2026-12-07)."""
+        assert '"context:ListAgentContexts"' in self._template()

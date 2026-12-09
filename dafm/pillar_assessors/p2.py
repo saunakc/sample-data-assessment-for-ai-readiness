@@ -1,9 +1,10 @@
 """
-DAFM Pillar 2: Semantic Context & Retrieval (18 criteria)
+DAFM Pillar 2: Semantic Context & Retrieval (19 criteria)
 """
 from dafm.pillar_assessors._common import (
     call_failed, get_catalog_discovery, get_client, make_criterion, safe_call,
 )
+from dafm.pillar_assessors import launch_signals as ls
 
 _MAX_PAGES = 10
 
@@ -129,8 +130,13 @@ def assess_p2(region):
         has_kb, "Bedrock KB can enable text-to-SQL via agents", 55))
 
     # P2.17 - Retrieval accuracy evaluated (groundedness tracking)
+    # Agent evaluation services score agent output continuously, so they are another way to pass.
+    online_evals = ls.agentcore_online_evaluations(get_client, region)
+    experiments = ls.omni_experiments(get_client, region)
     criteria.append(make_criterion(17, "Retrieval accuracy evaluated",
-        has_kb, "Bedrock KB supports groundedness evaluation", 50))
+        has_kb or online_evals.present or experiments.present,
+        f"Bedrock KB supports groundedness evaluation: {has_kb}; {online_evals.detail}; "
+        f"{experiments.detail}", 50))
 
     # P2.18 - Semantic catalog search. PASS needs business context and search turned
     # on (GetCatalogDiscovery, shared with P1.22) and at least one asset returned by
@@ -166,4 +172,16 @@ def assess_p2(region):
                 "Business context and search is OPTED_IN but SearchAssets returned no assets",
                 65))
 
-    return {"code": "P2", "name": "Semantic Context & Retrieval", "total": 18, "criteria": criteria}
+    # P2.19 - Managed context graph for agents (AWS Context). PASS needs at least one agent
+    # context. The assessment cannot read what the context holds, so the evidence says so.
+    contexts = ls.aws_context_agent_contexts(get_client, region)
+    name19 = "Managed context graph for agents"
+    if contexts.state == ls.UNKNOWN:
+        criteria.append(make_criterion(19, name19, False, contexts.detail, 30, undetermined=True))
+    elif contexts.present:
+        criteria.append(make_criterion(19, name19, True,
+            "AWS Context has at least one agent context. The definitions it holds were not read.", 60))
+    else:
+        criteria.append(make_criterion(19, name19, False, "AWS Context has no agent contexts", 70))
+
+    return {"code": "P2", "name": "Semantic Context & Retrieval", "total": 19, "criteria": criteria}
