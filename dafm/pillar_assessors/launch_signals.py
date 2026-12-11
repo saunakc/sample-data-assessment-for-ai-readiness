@@ -14,6 +14,7 @@ Assessors use a signal only as an additional way to pass a criterion. An ``absen
 Every call is a List* or Get* request with a page size of at most 100. The IAM actions are in
 dafm/role_provisioner/cfn_template.yaml.
 """
+import datetime as dt
 from dataclasses import dataclass
 
 from dafm.pillar_assessors._common import RUN_CACHE, call_failed, safe_call
@@ -102,6 +103,85 @@ def neptune_analytics_graphs(get_client, region):
 
     Neptune Database clusters are a different API (``neptune``) and are checked separately."""
     return list_signal(get_client, region, "neptune-graph", "list_graphs", "graphs", "Neptune Analytics graphs")
+
+
+# --- AWS Glue Data Catalog business context (glossaries, assets) -----------------------------------------
+GLOSSARY_FRESH_DAYS = 90
+_ASSET_SAMPLE = 25      # assets read from SearchAssets
+_ASSET_DETAIL = 10      # assets read in full with GetAsset
+_GLOSSARY_LIMIT = 10    # glossaries whose terms are listed
+
+
+@dataclass(frozen=True)
+class GdcContext:
+    """Business context found in the Glue Data Catalog. state is present, absent or unknown."""
+    state: str
+    glossaries: int = 0
+    terms: int = 0
+    fresh: bool = False          # a glossary or term was updated within GLOSSARY_FRESH_DAYS
+    sampled: int = 0             # assets read with GetAsset
+    with_terms: int = 0          # of those, assets with at least one glossary term
+    detail: str = ""
+
+    @property
+    def present(self):
+        return self.state == PRESENT
+
+
+def _aware(ts):
+    if ts is None:
+        return None
+    return ts if ts.tzinfo else ts.replace(tzinfo=dt.timezone.utc)
+
+
+def gdc_business_context(get_client, region, now=None):
+    """Read glossaries and a small sample of assets from the Glue Data Catalog (read-only, bounded).
+
+    Calls: ListGlossaries (one page), ListGlossaryTerms (one page for each of the first 10 glossaries),
+    SearchAssets (one page of 25) and GetAsset (first 10 assets). The sample is not the set of critical
+    assets, and the evidence text says so.
+    """
+    cache_key = ("gdc-context", region)
+    if cache_key in RUN_CACHE:
+        return RUN_CACHE[cache_key]
+    now = now or dt.datetime.now(dt.timezone.utc)
+    glue = get_client("glue", region)
+    if glue is None or not hasattr(glue, "list_glossaries"):
+        RUN_CACHE[cache_key] = GdcContext(UNKNOWN, detail="glue ListGlossaries failed: SdkLacksOperation")
+        return RUN_CACHE[cache_key]
+    g = safe_call(lambda: glue.list_glossaries(MaxResults=50))
+    if call_failed(g):
+        RUN_CACHE[cache_key] = GdcContext(UNKNOWN, detail=f"glue ListGlossaries failed: {g.get('_code', 'unknown')}")
+        return RUN_CACHE[cache_key]
+    glossaries = g.get("Items") or []
+    cutoff = now - dt.timedelta(days=GLOSSARY_FRESH_DAYS)
+    fresh = any((_aware(x.get("UpdatedAt")) or cutoff) > cutoff for x in glossaries)
+    terms = 0
+    for gl in glossaries[:_GLOSSARY_LIMIT]:
+        t = safe_call(lambda gl=gl: glue.list_glossary_terms(GlossaryIdentifier=gl["Id"], MaxResults=50))
+        if call_failed(t):
+            continue
+        items = t.get("Items") or []
+        terms += len(items)
+        fresh = fresh or any((_aware(x.get("UpdatedAt")) or cutoff) > cutoff for x in items)
+    sampled = with_terms = 0
+    assets_note = ""
+    found = safe_call(lambda: glue.search_assets(MaxResults=_ASSET_SAMPLE))
+    if call_failed(found):
+        assets_note = f"; glue SearchAssets failed: {found.get('_code', 'unknown')}"
+    else:
+        for item in (found.get("Items") or [])[:_ASSET_DETAIL]:
+            a = safe_call(lambda item=item: glue.get_asset(Identifier=item["Id"]))
+            if call_failed(a):
+                continue
+            sampled += 1
+            with_terms += 1 if a.get("GlossaryTerms") else 0
+    state = PRESENT if (glossaries and terms) else ABSENT
+    detail = (f"Glue Data Catalog: {len(glossaries)} glossaries, {terms} terms listed"
+              f"{', updated within 90 days' if fresh else ''}; {with_terms} of {sampled} sampled assets carry a glossary term"
+              f" (the sample is the first assets returned, not the critical assets){assets_note}")
+    RUN_CACHE[cache_key] = GdcContext(state, len(glossaries), terms, fresh, sampled, with_terms, detail)
+    return RUN_CACHE[cache_key]
 
 
 def assurance_environments(get_client, region):

@@ -53,7 +53,7 @@ VERSION = "2.3.0"
 # Role scope display — maps each pillar to its specific granted actions
 _ROLE_SCOPE_ENTRIES = [
     ("P1 Agent Access & Discovery", "glue:GetDatabases, glue:GetTables, glue:GetCrawlers, glue:GetCatalogs, lakeformation:ListResources, lakeformation:GetDataLakeSettings, lakeformation:ListPermissions, lakeformation:ListLFTags, lambda:ListFunctions, cloudformation:ListStacks, bedrock-agentcore:ListGateways"),
-    ("P2 Semantic Context & Retrieval", "s3:ListAllMyBuckets, bedrock:ListFoundationModels, bedrock:ListKnowledgeBases, aws-catalog:GetCatalogDiscovery, glue:SearchAssets, context:ListAgentContexts, cloudwatch:ListExperiments, bedrock-agentcore:ListOnlineEvaluationConfigs, neptune-graph:ListGraphs"),
+    ("P2 Semantic Context & Retrieval", "s3:ListAllMyBuckets, bedrock:ListFoundationModels, bedrock:ListKnowledgeBases, aws-catalog:GetCatalogDiscovery, glue:SearchAssets, context:ListAgentContexts, cloudwatch:ListExperiments, bedrock-agentcore:ListOnlineEvaluationConfigs, neptune-graph:ListGraphs, glue:GetAsset, glue:ListGlossaries, glue:ListGlossaryTerms"),
     ("P3 Data Lineage & Provenance", "glue:ListJobs, sagemaker:ListLineageGroups, es:ListDomainNames, glue:GetJobs"),
     ("P4 Data Quality & Classification", "macie2:GetMacieSession, glue:ListDataQualityRulesets, glue:ListRegistries, sagemaker:ListMonitoringSchedules, dynamodb:ListTables, rds:DescribeDBInstances, rds:DescribeDBClusters, redshift:DescribeClusters"),
     ("P5 Access Control & Identity", "iam:ListRoles, cognito-idp:ListUserPools, access-analyzer:ListAnalyzers, glue:GetGlueIdentityCenterConfiguration, lakeformation:DescribeLakeFormationIdentityCenterConfiguration, bedrock-agentcore:ListWorkloadIdentities, bedrock-agentcore:ListPolicyEngines"),

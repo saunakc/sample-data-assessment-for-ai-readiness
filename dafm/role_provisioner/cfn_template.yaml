@@ -101,6 +101,9 @@ Resources:
                 Action:
                   - "aws-catalog:GetCatalogDiscovery"
                   - "glue:SearchAssets"
+                  - "glue:GetAsset"
+                  - "glue:ListGlossaries"
+                  - "glue:ListGlossaryTerms"
                 Resource: "*"
 
               # ─────────────────────────────────────────────────────────────

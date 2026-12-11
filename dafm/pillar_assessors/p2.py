@@ -40,24 +40,33 @@ def assess_p2(region):
             if tbls and "_error" not in tbls:
                 all_tables.extend(tbls.get("TableList", []))
 
+    # P2.1 to P2.4 can also pass from business context in the Glue Data Catalog (glossaries, terms and
+    # the terms attached to assets). The table-parameter check below stays as the original path.
+    gdc = ls.gdc_business_context(get_client, region)
+    gdc_note = gdc.detail
+
     # P2.1 - Business glossary exists with defined terms
     has_glossary = any("glossary" in str(t.get("Parameters",{})).lower() or
                       "business_term" in str(t.get("Parameters",{})).lower()
                       for t in all_tables)
     criteria.append(make_criterion(1, "Business glossary exists with defined terms",
-        has_glossary, f"Glossary metadata in tables: {has_glossary}", 60))
+        has_glossary or gdc.present, f"Glossary metadata in tables: {has_glossary}; {gdc_note}", 60))
 
     # P2.2 - Terms linked to specific tables/columns
+    linked = gdc.with_terms > 0
     criteria.append(make_criterion(2, "Terms linked to specific tables/columns",
-        has_glossary, f"Linked glossary terms: {has_glossary}", 55))
+        has_glossary or linked, f"Linked glossary terms in table metadata: {has_glossary}; {gdc_note}", 55))
 
-    # P2.3 - Glossary covers >50% of business-critical assets
+    # P2.3 - Glossary covers >50% of business-critical assets. Read from a sample of the first
+    # assets, at least 5, because the critical assets are not known to the assessment.
+    covered = gdc.sampled >= 5 and gdc.with_terms * 2 > gdc.sampled
     criteria.append(make_criterion(3, "Glossary covers >50% of critical assets",
-        has_glossary, "Requires manual assessment of glossary coverage", 40))
+        has_glossary or covered,
+        f"Requires manual assessment of glossary coverage; {gdc_note}", 40))
 
     # P2.4 - Glossary maintained (last update <90 days)
     criteria.append(make_criterion(4, "Glossary maintained (updated <90 days)",
-        has_glossary, "Requires manual verification", 40))
+        has_glossary or (gdc.present and gdc.fresh), f"Requires manual verification; {gdc_note}", 40))
 
     # P2.5 - Entity relationships formally defined
     neptune = get_client("neptune", region)
