@@ -63,12 +63,15 @@ def assess_p2(region):
     neptune = get_client("neptune", region)
     neptune_clusters = safe_call(lambda: neptune.describe_db_clusters())
     has_neptune = neptune_clusters and "_error" not in neptune_clusters and len(neptune_clusters.get("DBClusters",[])) > 0
+    # Neptune Analytics graphs (GraphRAG, Graph Sessions) are a separate API from Neptune Database.
+    graphs = ls.neptune_analytics_graphs(get_client, region)
+    has_graph = bool(has_neptune) or graphs.present
     criteria.append(make_criterion(5, "Entity relationships formally defined",
-        has_neptune, f"Neptune graph DB: {has_neptune}", 70))
+        has_graph, f"Neptune graph DB: {has_neptune}; {graphs.detail}", 70))
 
     # P2.6 - Hierarchical relationships modeled
     criteria.append(make_criterion(6, "Hierarchical relationships modeled",
-        has_neptune, f"Graph DB for hierarchy: {has_neptune}", 60))
+        has_graph, f"Graph DB for hierarchy: {has_graph}", 60))
 
     # P2.7 - Synonym/alias mapping exists
     criteria.append(make_criterion(7, "Synonym/alias mapping exists",
@@ -76,7 +79,7 @@ def assess_p2(region):
 
     # P2.8 - Relationships queryable programmatically (openCypher/SPARQL)
     criteria.append(make_criterion(8, "Relationships queryable via openCypher/SPARQL",
-        has_neptune, f"Neptune (openCypher support): {has_neptune}", 75))
+        has_graph, f"Neptune (openCypher support): {has_graph}", 75))
 
     # P2.9 - Column-level descriptions for >50% of critical columns
     cols_with_desc = 0
@@ -122,8 +125,8 @@ def assess_p2(region):
 
     # P2.15 - GraphRAG available
     criteria.append(make_criterion(15, "GraphRAG available (ontology + vector)",
-        has_neptune and has_kb,
-        f"Neptune + Bedrock KB: {has_neptune and has_kb}", 65))
+        has_graph and has_kb,
+        f"Neptune + Bedrock KB: {has_graph and has_kb}", 65))
 
     # P2.16 - Text-to-SQL retrieval path exists
     criteria.append(make_criterion(16, "Text-to-SQL retrieval path exists",

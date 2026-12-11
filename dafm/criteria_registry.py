@@ -204,13 +204,13 @@ _P2_CRITERIA = [
         pillar="P2", index=5,
         name="Entity relationships defined",
         criterion_type=CriterionType.BINARY,
-        services=["neptune"],
+        services=["neptune", "neptune-graph"],
     ),
     CriterionDefinition(
         pillar="P2", index=6,
         name="Hierarchies modeled",
         criterion_type=CriterionType.BINARY,
-        services=["neptune"],
+        services=["neptune", "neptune-graph"],
     ),
     CriterionDefinition(
         pillar="P2", index=7,
@@ -222,7 +222,7 @@ _P2_CRITERIA = [
         pillar="P2", index=8,
         name="Relationships queryable",
         criterion_type=CriterionType.BINARY,
-        services=["neptune"],
+        services=["neptune", "neptune-graph"],
     ),
     CriterionDefinition(
         pillar="P2", index=9,
@@ -264,7 +264,7 @@ _P2_CRITERIA = [
         pillar="P2", index=15,
         name="GraphRAG available",
         criterion_type=CriterionType.BINARY,
-        services=["neptune", "bedrock-agent"],
+        services=["neptune", "neptune-graph", "bedrock-agent"],
     ),
     CriterionDefinition(
         pillar="P2", index=16,

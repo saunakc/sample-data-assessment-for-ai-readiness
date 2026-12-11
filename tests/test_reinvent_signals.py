@@ -191,3 +191,53 @@ class TestSdkAndTemplate:
         assert len(actions) > 50
         writes = [a for a in actions if a.split(":")[1].startswith(("Put", "Create", "Delete", "Update"))]
         assert writes == []
+
+
+class TestNeptuneAnalytics:
+    def _p2(self, monkeypatch, graphs=None, database=None):
+        clients = {}
+        if graphs is not None:
+            clients["neptune-graph"] = _Stub({"list_graphs": {"graphs": graphs}})
+        if database is not None:
+            clients["neptune"] = _Stub({"describe_db_clusters": {"DBClusters": database}})
+        _router(monkeypatch, p2, **clients)
+        return p2.assess_p2("us-east-1")
+
+    def test_graph_passes_the_four_graph_criteria(self, monkeypatch):
+        r = self._p2(monkeypatch, graphs=[{"id": "g-1"}], database=[])
+        for index in (5, 6, 8):
+            assert _crit(r, index)["met"] is True, index
+        assert "Neptune Analytics graphs: 1 found" in _crit(r, 5)["evidence"]["description"]
+
+    def test_graphrag_needs_a_graph_and_a_knowledge_base(self, monkeypatch):
+        kb = _Stub({"list_knowledge_bases": {"knowledgeBaseSummaries": [{"knowledgeBaseId": "k"}]}})
+        _router(monkeypatch, p2, **{"neptune-graph": _Stub({"list_graphs": {"graphs": [{"id": "g"}]}}),
+                                   "bedrock-agent": kb})
+        assert _crit(p2.assess_p2("us-east-1"), 15)["met"] is True
+
+    def test_graph_alone_does_not_pass_graphrag(self, monkeypatch):
+        r = self._p2(monkeypatch, graphs=[{"id": "g-1"}])
+        assert _crit(r, 15)["met"] is False
+
+    def test_database_cluster_still_passes(self, monkeypatch):
+        r = self._p2(monkeypatch, graphs=[], database=[{"DBClusterIdentifier": "c"}])
+        assert _crit(r, 5)["met"] is True
+
+    def test_no_graph_and_denied_keeps_failing(self, monkeypatch):
+        r = self._p2(monkeypatch)
+        c = _crit(r, 5)
+        assert c["met"] is False and "undetermined" not in c
+
+    def test_operation_exists_and_action_is_granted(self):
+        client = boto3.client("neptune-graph", region_name="us-east-1",
+                              aws_access_key_id="x", aws_secret_access_key="x")
+        assert "ListGraphs" in client.meta.service_model.operation_names
+        template = (ROOT / "dafm" / "role_provisioner" / "cfn_template.yaml").read_text()
+        assert '"neptune-graph:ListGraphs"' in template
+
+    def test_graph_criteria_are_relevant_when_only_a_graph_exists(self):
+        from dafm.criteria_registry import get_criterion
+        from dafm.relevance_engine.probes import PROBE_REGISTRY
+        assert "neptune-graph" in PROBE_REGISTRY
+        for index in (5, 6, 8, 15):
+            assert "neptune-graph" in get_criterion("P2", index).services, index

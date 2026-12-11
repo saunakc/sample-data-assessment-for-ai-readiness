@@ -38,6 +38,7 @@ PROBE_REGISTRY: dict[str, tuple[str, str, str | None]] = {
     "rds": ("rds", "describe_db_instances", "DBInstances"),
     "redshift": ("redshift", "describe_clusters", "Clusters"),
     "neptune": ("neptune", "describe_db_clusters", "DBClusters"),
+    "neptune-graph": ("neptune-graph", "list_graphs", "graphs"),
     "opensearch": ("opensearch", "list_domain_names", "DomainNames"),
     "athena": ("athena", "list_work_groups", "WorkGroups"),
     # AI/ML

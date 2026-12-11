@@ -80,6 +80,13 @@ Resources:
                   - "cloudwatch:ListExperiments"
                 Resource: "*"
 
+              # Neptune Analytics graphs (P2.5, P2.6, P2.8, P2.15). Names only.
+              - Sid: P2NeptuneAnalyticsRead
+                Effect: Allow
+                Action:
+                  - "neptune-graph:ListGraphs"
+                Resource: "*"
+
               - Sid: P2BedrockRead
                 Effect: Allow
                 Action:

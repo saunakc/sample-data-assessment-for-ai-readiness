@@ -97,6 +97,13 @@ def omni_experiments(get_client, region):
                        "CloudWatch agent experiments")
 
 
+def neptune_analytics_graphs(get_client, region):
+    """Neptune Analytics graphs (the engine behind GraphRAG and Neptune Graph Sessions).
+
+    Neptune Database clusters are a different API (``neptune``) and are checked separately."""
+    return list_signal(get_client, region, "neptune-graph", "list_graphs", "graphs", "Neptune Analytics graphs")
+
+
 def assurance_environments(get_client, region):
     return list_signal(get_client, region, "assurance", "list_environments", "environments",
                        "AWS Assurance environments")
